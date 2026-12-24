@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>汽車警示燈查找</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#eef0f3; --surface:#ffffff; --surface2:#f7f8fa; --ink:#171a20; --muted:#5c6470;
+    --line:#dde1e8; --red:#d92d20; --red-bg:#fef0ef; --amber:#b54708; --amber-bg:#fff6e5;
+    --green:#067647; --green-bg:#ecfdf3; --blue:#175cd3; --blue-bg:#eff4ff;
+    --dash:#14171d; --shadow:0 1px 3px rgba(16,24,40,.08),0 4px 14px rgba(16,24,40,.05);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0e1014; --surface:#191c22; --surface2:#20242d; --ink:#f2f4f7; --muted:#a6aeba;
+      --line:#2b303b; --red:#ff6b5e; --red-bg:#2b1714; --amber:#ffb224; --amber-bg:#2b2110;
+      --green:#32d583; --green-bg:#0f2a1d; --blue:#84adff; --blue-bg:#15233d;
+      --dash:#0a0c10; --shadow:none;
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Noto Sans TC","PingFang HK","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+    line-height:1.55; -webkit-font-smoothing:antialiased;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button,input{font:inherit}
+  button{cursor:pointer}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 16px 56px}
+
+  /* ---------- intro ---------- */
+  .intro{padding:26px 2px 6px}
+  .intro h1{margin:0;font-size:clamp(26px,5.4vw,38px);font-weight:900;letter-spacing:.01em;line-height:1.2}
+  .intro p{margin:8px 0 0;color:var(--muted);font-size:15.5px;max-width:640px}
+  .intro strong{color:var(--ink)}
+
+  .legend{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0 4px}
+  .legend button{
+    text-align:left;border:1px solid var(--line);border-radius:14px;padding:13px 14px;min-height:44px;
+    background:var(--surface);color:var(--ink);box-shadow:var(--shadow);
+  }
+  .legend .dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:7px;vertical-align:-1px}
+  .legend b{font-size:16px}
+  .legend span{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+  .legend .l-red .dot{background:var(--red);box-shadow:0 0 8px var(--red)}
+  .legend .l-amber .dot{background:#f79009;box-shadow:0 0 8px #f79009}
+  .legend .l-info .dot{background:#12b76a;box-shadow:0 0 8px #12b76a}
+  .legend button[aria-pressed="true"]{outline:2px solid var(--ink);outline-offset:-2px}
+
+  /* ---------- toolbar ---------- */
+  .toolbar{
+    position:sticky;top:0;z-index:20;margin:14px -16px 0;padding:12px 16px 10px;
+    background:color-mix(in srgb,var(--bg) 88%,transparent);
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);
+  }
+  .search{position:relative}
+  .search svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:20px;height:20px;color:var(--muted);pointer-events:none}
+  .search input{
+    width:100%;min-height:48px;border:1px solid var(--line);border-radius:13px;
+    background:var(--surface);color:var(--ink);padding:10px 42px 10px 42px;font-size:16px;outline:none;
+  }
+  .search input:focus{border-color:var(--blue);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 25%,transparent)}
+  .search .clear{
+    position:absolute;right:5px;top:50%;transform:translateY(-50%);width:38px;height:38px;
+    border:0;border-radius:10px;background:transparent;color:var(--muted);font-size:19px;display:none;
+  }
+  .search.has-text .clear{display:block}
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+  .chip{
+    min-height:38px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);
+    background:var(--surface);color:var(--muted);font-size:14px;font-weight:500;
+  }
+  .chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+  .count{margin:14px 2px 0;color:var(--muted);font-size:13.5px}
+
+  /* ---------- cards ---------- */
+  .grid{display:grid;grid-template-columns:1fr;gap:10px;margin-top:10px}
+  @media(min-width:640px){.grid{grid-template-columns:1fr 1fr}}
+  @media(min-width:980px){.grid{grid-template-columns:1fr 1fr 1fr}}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden;align-self:start}
+  .card-head{
+    width:100%;display:flex;gap:13px;align-items:center;text-align:left;
+    background:none;border:0;color:var(--ink);padding:13px 14px;min-height:44px;
+  }
+  .tile{
+    flex:0 0 auto;width:64px;height:64px;border-radius:13px;background:var(--dash);
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),inset 0 -10px 18px rgba(0,0,0,.55);
+  }
+  .tile svg{width:44px;height:44px}
+  .tile.c-red{color:#ff453a}.tile.c-amber{color:#ffb340}.tile.c-green{color:#30d158}.tile.c-blue{color:#409cff}
+  .tile.c-red svg{filter:drop-shadow(0 0 5px rgba(255,69,58,.75))}
+  .tile.c-amber svg{filter:drop-shadow(0 0 5px rgba(255,179,64,.7))}
+  .tile.c-green svg{filter:drop-shadow(0 0 5px rgba(48,209,88,.65))}
+  .tile.c-blue svg{filter:drop-shadow(0 0 5px rgba(64,156,255,.7))}
+  .card-text{flex:1;min-width:0}
+  .card-text h2{margin:0;font-size:16.5px;font-weight:700;line-height:1.3}
+  .card-text .en{color:var(--muted);font-size:12px;letter-spacing:.02em;margin-top:1px}
+  .badges{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+  .badge{font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;line-height:1.5}
+  .badge.red{background:var(--red-bg);color:var(--red)}
+  .badge.amber{background:var(--amber-bg);color:var(--amber)}
+  .badge.green{background:var(--green-bg);color:var(--green)}
+  .badge.blue{background:var(--blue-bg);color:var(--blue)}
+  .badge.cat{background:var(--surface2);color:var(--muted);font-weight:500}
+  .chev{flex:0 0 auto;color:var(--muted);transition:transform .2s}
+  .card.open .chev{transform:rotate(180deg)}
+  .detail{display:none;border-top:1px solid var(--line);padding:12px 16px 15px 91px}
+  @media(max-width:400px){.detail{padding-left:16px}}
+  .card.open .detail{display:block}
+  .detail h3{margin:10px 0 3px;font-size:13px;font-weight:900;letter-spacing:.06em;color:var(--muted)}
+  .detail h3:first-child{margin-top:0}
+  .detail p{margin:0;font-size:14.5px}
+  .detail .do{font-weight:500}
+
+  .empty{display:none;text-align:center;padding:52px 20px;color:var(--muted)}
+  .empty b{display:block;color:var(--ink);font-size:17px;margin-bottom:6px}
+  .empty button{margin-top:14px;min-height:44px;padding:8px 20px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:700}
+
+  .note{
+    margin-top:34px;background:var(--surface);border:1px solid var(--line);border-radius:16px;
+    padding:16px 18px;font-size:14px;color:var(--muted);box-shadow:var(--shadow);
+  }
+  .note b{color:var(--ink)}
+  .note p{margin:0 0 8px}.note p:last-child{margin:0}
+  @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.chev{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="intro">
+    <h1>錶板著燈，係咩意思？</h1>
+    <p>呢度收錄咗 <strong>64 盞</strong>常見警示燈。㩒下面顏色或者搜尋圖案名稱，就可以查到盞燈代表咩、應該點做。記住一句：<strong>紅燈即停，黃燈盡快檢查，綠／藍燈多數只係提示。</strong></p>
+  </header>
+
+  <div class="legend" role="group" aria-label="按顏色篩選">
+    <button type="button" class="l-red" data-color="red" aria-pressed="false"><span class="dot"></span><b>紅燈</b><span>危險，盡快安全停車</span></button>
+    <button type="button" class="l-amber" data-color="amber" aria-pressed="false"><span class="dot"></span><b>黃燈</b><span>有問題，盡快去檢查</span></button>
+    <button type="button" class="l-info" data-color="info" aria-pressed="false"><span class="dot"></span><b>綠／藍燈</b><span>功能提示，多數唔係故障</span></button>
+  </div>
+
+  <div class="toolbar">
+    <div class="search" id="searchBox">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>
+      <input id="q" type="search" placeholder="搜尋：油壺、水溫、電池、ABS、輪胎…" aria-label="搜尋警示燈">
+      <button type="button" class="clear" id="clearBtn" aria-label="清除搜尋">×</button>
+    </div>
+    <div class="chips" id="catChips" role="group" aria-label="按類別篩選"></div>
+  </div>
+
+  <p class="count" id="count" aria-live="polite"></p>
+  <main class="grid" id="grid"></main>
+
+  <div class="empty" id="empty">
+    <b>搵唔到呢盞燈</b>
+    試吓用圖案嚟形容搜尋，例如「油壺」「溫度計」「感嘆號」，或者清除篩選睇全部。
+    <br><button type="button" id="resetBtn">顯示全部警示燈</button>
+  </div>
+
+  <section class="note">
+    <p><b>用之前留意兩點</b></p>
+    <p>唔同車款、年份嘅圖案同顏色可能略有分別，呢度係最常見嘅版本；揸車嗰陣以你架車嘅車主手冊為準。</p>
+    <p>如果紅燈著起同時有異味、冒煙、怪聲或者煞車／軚盤感覺唔妥，唔好猶豫：打死火燈、慢慢靠邊停低、熄匙，然後叫拖車或道路救援。</p>
+  </section>
+</div>
+
+<script>
+"use strict";
+/* ---------- icon set: simple dashboard-style line symbols ---------- */
+var S='fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"';
+function txt(t,size){return '<text x="24" y="29" text-anchor="middle" font-size="'+(size||13)+'" font-weight="800" fill="currentColor" font-family="inherit">'+t+'</text>';}
+var ICONS={
+  oil:'<path '+S+' d="M6 34V24l8-6h9l5 6h8v10z"/><path '+S+' d="M14 18l-3-6h7"/><path d="M41 8c2.4 3 3.6 5 3.6 6.8a3.6 3.6 0 1 1-7.2 0C37.4 13 38.6 11 41 8z" fill="currentColor"/>',
+  temp:'<path '+S+' d="M21 6a3 3 0 0 1 6 0v22.2a8 8 0 1 1-6 0z"/><circle cx="24" cy="36" r="3.4" fill="currentColor"/><path '+S+' d="M24 33V16"/><path '+S+' d="M33 12h5M33 19h5"/>',
+  brake:'<circle cx="24" cy="24" r="11" '+S+'/><path '+S+' d="M7 15a20 20 0 0 0 0 18M41 15a20 20 0 0 1 0 18"/><path '+S+' d="M24 17v9"/><circle cx="24" cy="30.5" r="1.8" fill="currentColor"/>',
+  battery:'<rect x="6" y="16" width="36" height="20" rx="2" '+S+'/><path '+S+' d="M13 16v-4h7v4M28 16v-4h7v4"/><path '+S+' d="M14 26h6M17 23v6M28 26h6"/>',
+  engine:'<path '+S+' d="M14 16h8V11h9v5h5l4 6v12h-7l-3 4H16l-3-4H8V20h6z"/><path '+S+' d="M8 26h8"/>',
+  tire:'<path '+S+' d="M11 9v14a13 13 0 0 0 26 0V9"/><path '+S+' d="M7 15h6M35 15h6M8 22h5M35 22h5"/><path '+S+' d="M24 17v9"/><circle cx="24" cy="31" r="1.8" fill="currentColor"/>',
+  abs:'<circle cx="24" cy="24" r="12" '+S+'/><path '+S+' d="M7 15a20 20 0 0 0 0 18M41 15a20 20 0 0 1 0 18"/>'+txt("ABS",10.5),
+  airbag:'<circle cx="15" cy="13" r="4.5" '+S+'/><path '+S+' d="M11 40V28a6 6 0 0 1 6-6h3"/><circle cx="33" cy="27" r="9" '+S+'/>',
+  fuel:'<path '+S+' d="M10 40V12a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v28"/><path '+S+' d="M6 40h26"/><rect x="15" y="15" width="8" height="7" '+S+'/><path '+S+' d="M28 18l6 5v11a3.5 3.5 0 0 0 7 0V22l-4-4"/>',
+  seatbelt:'<circle cx="17" cy="11" r="4.5" '+S+'/><path '+S+' d="M12 40V26a7 7 0 0 1 14 0v14"/><path '+S+' d="M11 20l18 16"/><circle cx="33" cy="38" r="3.4" '+S+'/>',
+  door:'<path '+S+' d="M16 34l3-13a4 4 0 0 1 4-3h2a4 4 0 0 1 4 3l3 13"/><path '+S+' d="M14 34h20M10 34l-4-9M38 34l4-9"/><circle cx="19" cy="39" r="2.6" fill="currentColor"/><circle cx="29" cy="39" r="2.6" fill="currentColor"/>',
+  steering:'<circle cx="24" cy="24" r="16" '+S+'/><circle cx="24" cy="24" r="4" '+S+'/><path '+S+' d="M8.5 20h11M28.5 20h11M24 28v11"/><path '+S+' d="M40 8v6M37 11h6"/>',
+  traction:'<path '+S+' d="M10 28l3-9a4 4 0 0 1 4-3h14a4 4 0 0 1 4 3l3 9"/><path '+S+' d="M8 28h32v5H8z"/><circle cx="15" cy="36" r="3" '+S+'/><circle cx="33" cy="36" r="3" '+S+'/><path '+S+' d="M14 44c3-2.4 6 2.4 9 0s6 2.4 9 0"/>',
+  glow:'<path '+S+' d="M8 24h5c0-7 10-7 10 0s10 7 10 0h7"/><path '+S+' d="M40 17v14"/>',
+  dpf:'<rect x="8" y="15" width="32" height="18" rx="3" '+S+'/><circle cx="16" cy="21" r="1.7" fill="currentColor"/><circle cx="24" cy="21" r="1.7" fill="currentColor"/><circle cx="32" cy="21" r="1.7" fill="currentColor"/><circle cx="16" cy="28" r="1.7" fill="currentColor"/><circle cx="24" cy="28" r="1.7" fill="currentColor"/><circle cx="32" cy="28" r="1.7" fill="currentColor"/>',
+  washer:'<path '+S+' d="M10 40l4-22h20l4 22"/><path '+S+' d="M24 30v-8M17 27l3-6M31 27l-3-6"/><circle cx="24" cy="15" r="1.7" fill="currentColor"/><circle cx="16" cy="14" r="1.7" fill="currentColor"/><circle cx="32" cy="14" r="1.7" fill="currentColor"/>',
+  coolant:'<path '+S+' d="M12 12h24l-3 26H15z"/><path '+S+' d="M14 26c3-2.6 6 2.6 9 0s6 2.6 9 0"/><path '+S+' d="M19 6h10"/>',
+  gear:'<circle cx="24" cy="24" r="7" '+S+'/><path '+S+' d="M24 7v6M24 35v6M7 24h6M35 24h6M12 12l4.2 4.2M31.8 31.8L36 36M36 12l-4.2 4.2M16.2 31.8L12 36"/><path '+S+' d="M24 20v5"/><circle cx="24" cy="28.6" r="1.6" fill="currentColor"/>',
+  key:'<circle cx="17" cy="29" r="9" '+S+'/><path '+S+' d="M23.5 22.5L40 6M33 13l6 6M28 18l4.5 4.5"/>',
+  bulb:'<path '+S+' d="M24 7a11 11 0 0 1 6.6 19.8c-1.4 1.1-2.1 2.4-2.1 4.2h-9c0-1.8-.7-3.1-2.1-4.2A11 11 0 0 1 24 7z"/><path '+S+' d="M20 37h8M21 42h6"/><path '+S+' d="M24 15v7"/><circle cx="24" cy="26" r="1.6" fill="currentColor"/>',
+  fogF:'<path '+S+' d="M30 10a15 15 0 0 1 0 28z"/><path '+S+' d="M8 16h13M8 24h13M8 32h13"/><path '+S+' d="M13 9c-3 5 3 8 0 13s3 8 0 13"/>',
+  fogR:'<path '+S+' d="M18 10a15 15 0 0 0 0 28z"/><path '+S+' d="M27 16h13M27 24h13M27 32h13"/><path '+S+' d="M35 9c-3 5 3 8 0 13s3 8 0 13"/>',
+  high:'<path '+S+' d="M30 10a15 15 0 0 1 0 28z"/><path '+S+' d="M6 14h15M6 24h15M6 34h15"/>',
+  low:'<path '+S+' d="M30 10a15 15 0 0 1 0 28z"/><path '+S+' d="M6 13l15 5M6 24h15M6 35l15-5"/>',
+  turn:'<path '+S+' d="M28 8L12 24l16 16v-9h12V17H28z"/>',
+  hazard:'<path '+S+' d="M24 8L43 40H5z"/><path '+S+' d="M24 20v9"/><circle cx="24" cy="34" r="1.8" fill="currentColor"/>',
+  cruise:'<path '+S+' d="M8 34a17 17 0 1 1 32 0"/><path '+S+' d="M24 34L33 20"/><circle cx="24" cy="34" r="2.6" fill="currentColor"/><path '+S+' d="M10 27h4M38 27h-4M24 10v4"/>',
+  park:'<circle cx="24" cy="24" r="12" '+S+'/><path '+S+' d="M7 15a20 20 0 0 0 0 18M41 15a20 20 0 0 1 0 18"/>'+txt("P",16),
+  hold:'<path '+S+' d="M13 10v28M35 10v28M13 24h22"/><path '+S+' d="M6 40h36"/>',
+  lane:'<path '+S+' d="M9 42L17 8M39 42L31 8"/><path '+S+' d="M24 38v-6M24 27v-6M24 16V10"/>',
+  blind:'<path '+S+' d="M12 34l3-11a4 4 0 0 1 4-3h10a4 4 0 0 1 4 3l3 11"/><path '+S+' d="M10 34h28v5H10z"/><path '+S+' d="M40 12a9 9 0 0 1 0 12M35 16a5 5 0 0 1 0 6"/>',
+  wrench:'<path '+S+' d="M31 7a10 10 0 0 0-9.6 13L8 33.4a5 5 0 1 0 7 7L28.4 27A10 10 0 0 0 41 17l-7.5 7.5-6-2-2-6z"/>',
+  pad:'<circle cx="24" cy="24" r="10" '+S+'/><path '+S+' d="M6 13a21 21 0 0 0 0 22M42 13a21 21 0 0 1 0 22"/><path '+S+' d="M9 18l3 2M9 30l3-2M39 18l-3 2M39 30l-3-2"/>',
+  awd:'<path '+S+' d="M9 30l3-10a4 4 0 0 1 4-3h16a4 4 0 0 1 4 3l3 10"/><path '+S+' d="M7 30h34v5H7z"/><circle cx="15" cy="38" r="3.4" '+S+'/><circle cx="33" cy="38" r="3.4" '+S+'/>'+txt("4WD",9),
+  snow:'<path '+S+' d="M24 6v36M8.5 15l31 18M39.5 15l-31 18"/><path '+S+' d="M18 11l6 5 6-5M18 37l6-5 6 5"/>',
+  ev:'<rect x="6" y="16" width="32" height="18" rx="2" '+S+'/><path '+S+' d="M42 22v6"/><path d="M24 19l-5 7h4l-2 6 7-8h-4z" fill="currentColor"/>',
+  plug:'<path '+S+' d="M17 6v10M31 6v10"/><path '+S+' d="M12 16h24v6a12 12 0 0 1-24 0z"/><path '+S+' d="M24 34v4a6 6 0 0 0 12 0"/>',
+  ready:'<circle cx="24" cy="24" r="17" '+S+'/>'+txt("READY",8.5),
+  regen:'<path '+S+' d="M38 24a14 14 0 1 1-4-10"/><path '+S+' d="M35 6v9h-9"/><path d="M25 16l-5 8h4l-2 7 7-9h-4z" fill="currentColor"/>',
+  adblue:'<path '+S+' d="M24 6c6 8 10 13 10 19a10 10 0 1 1-20 0c0-6 4-11 10-19z"/>'+txt("AdBlue",8),
+  dist:'<path '+S+' d="M8 34l2.5-9A4 4 0 0 1 14.4 22h11.2a4 4 0 0 1 3.9 3L32 34"/><path '+S+' d="M6 34h28v5H6z"/><path '+S+' d="M38 16l5 5-5 5"/>',
+  hood:'<path '+S+' d="M8 36h32M12 36l4-14h16l4 14"/><path '+S+' d="M16 22l-6-10M32 22l6-10"/><circle cx="16" cy="40" r="2.4" fill="currentColor"/><circle cx="32" cy="40" r="2.4" fill="currentColor"/>',
+  bonnet:'<path '+S+' d="M8 38h26l8-16"/><path '+S+' d="M14 38l3-10h14"/><circle cx="15" cy="42" r="2.4" fill="currentColor"/><circle cx="31" cy="42" r="2.4" fill="currentColor"/>',
+  info:'<rect x="9" y="9" width="30" height="30" rx="5" '+S+'/><circle cx="24" cy="16" r="2" fill="currentColor"/><path '+S+' d="M24 22v11"/>',
+  power:'<path '+S+' d="M24 7v14"/><path '+S+' d="M14.5 13.5a14 14 0 1 0 19 0"/>',
+  remote:'<rect x="15" y="13" width="18" height="28" rx="6" '+S+'/><circle cx="24" cy="22" r="2.4" fill="currentColor"/><path '+S+' d="M20 31h8M14 9a13 13 0 0 1 20 0"/>',
+  pedalC:'<path '+S+' d="M14 7l9 20"/><rect x="18" y="28" width="17" height="8" rx="2" '+S+' transform="rotate(-16 26 32)"/><text x="11" y="42" font-size="12" font-weight="800" fill="currentColor" font-family="inherit">C</text>',
+  pedalB:'<path '+S+' d="M14 7l9 20"/><rect x="18" y="28" width="17" height="8" rx="2" '+S+' transform="rotate(-16 26 32)"/><text x="11" y="42" font-size="12" font-weight="800" fill="currentColor" font-family="inherit">B</text>',
+  steerlock:'<circle cx="24" cy="21" r="14" '+S+'/><circle cx="24" cy="21" r="3.6" '+S+'/><path '+S+' d="M10.5 18h10M27.5 18h10"/><rect x="18" y="34" width="12" height="9" rx="2" '+S+'/><path '+S+' d="M21 34v-3a3 3 0 0 1 6 0v3"/>',
+  sidelight:'<path '+S+' d="M17 13a11 11 0 0 0 0 22zM31 13a11 11 0 0 1 0 22z"/><path '+S+' d="M5 17h7M5 24h7M5 31h7M36 17h7M36 24h7M36 31h7"/>',
+  airsusp:'<path '+S+' d="M10 29l3-9a4 4 0 0 1 4-3h14a4 4 0 0 1 4 3l3 9"/><path '+S+' d="M8 29h32v5H8z"/><circle cx="15" cy="37" r="3" '+S+'/><circle cx="33" cy="37" r="3" '+S+'/><path '+S+' d="M24 5v7M20.5 8.5L24 5l3.5 3.5"/>',
+  catalyst:'<rect x="7" y="18" width="30" height="14" rx="4" '+S+'/><path '+S+' d="M37 25h6M14 18c-2-4 2-5 0-9M23 18c-2-4 2-5 0-9M32 18c-2-4 2-5 0-9"/><path '+S+' d="M14 25h16"/>',
+  parkassist:'<path '+S+' d="M13 34l3-12a4 4 0 0 1 4-3h8a4 4 0 0 1 4 3l3 12"/><path '+S+' d="M11 34h26v5H11z"/><path '+S+' d="M39 15a10 10 0 0 1 0 14M34 19a5.5 5.5 0 0 1 0 7"/>',
+  fuelfilter:'<path '+S+' d="M15 8h18l-2 32H17z"/><path '+S+' d="M14 17h20"/><path d="M24 23c3 3.8 4.4 6.2 4.4 8.4a4.4 4.4 0 1 1-8.8 0C19.6 29.2 21 26.8 24 23z" fill="currentColor"/>',
+  airbagoff:'<circle cx="15" cy="13" r="4.5" '+S+'/><path '+S+' d="M11 38V27a6 6 0 0 1 6-6h3"/><circle cx="32" cy="25" r="8.5" '+S+'/><path '+S+' d="M8 42L40 8"/><text x="24" y="47" text-anchor="middle" font-size="8" font-weight="800" fill="currentColor" font-family="inherit">OFF</text>',
+  airfilter:'<rect x="8" y="13" width="32" height="22" rx="3" '+S+'/><path '+S+' d="M15 13v22M21 13v22M27 13v22M33 13v22"/>',
+  eco:'<path '+S+' d="M39 8C24 9 12 18 11 34c-.2 3 1 5 4 5 15 1 24-12 24-31z"/><path '+S+' d="M13 39C19 29 27 20 36 13"/>',
+  hill:'<path '+S+' d="M5 14l24 17h14"/><path '+S+' d="M12 18l3-7h11l5 7"/><circle cx="17" cy="23" r="3" '+S+'/><circle cx="29" cy="29" r="3" '+S+'/>',
+  limiter:'<path '+S+' d="M8 33a17 17 0 1 1 32 0"/><path '+S+' d="M24 33L32 21"/><circle cx="24" cy="33" r="2.5" fill="currentColor"/><text x="24" y="46" text-anchor="middle" font-size="9" font-weight="800" fill="currentColor" font-family="inherit">LIM</text>',
+  boot:'<path '+S+' d="M6 36h24l3-13"/><path '+S+' d="M12 36l3-9h13"/><path '+S+' d="M33 23l9-11"/><circle cx="14" cy="40" r="2.6" fill="currentColor"/><circle cx="29" cy="40" r="2.6" fill="currentColor"/>',
+  defrost:'<path '+S+' d="M11 8h26l4 28H7z"/><path '+S+' d="M17 31c-3-4 3-6 0-10M24 31c-3-4 3-6 0-10M31 31c-3-4 3-6 0-10"/><path '+S+' d="M14 15l3-3 3 3M21 15l3-3 3 3M28 15l3-3 3 3"/>'
+};
+
+/* color: red | amber | green | blue ; verdict shown as badge */
+var LIGHTS=[
+ /* ---- red ---- */
+ {n:"機油壓力過低",en:"Engine Oil Pressure",c:"red",cat:"引擎與動力",icon:"oil",common:1,v:"即刻停車",
+  m:"油壺圖案。引擎入面機油壓力太低，潤滑唔夠，零件會磨損甚至「咬死」。",
+  d:"立即靠邊停車、熄匙，唔好再著車，叫拖車去車房。唔好淨係加機油就繼續行，因為可能係油泵或漏油問題。",
+  k:"油壺 油壓 機油 oil 紅燈"},
+ {n:"水溫過高／引擎過熱",en:"Engine Coolant Temperature",c:"red",cat:"引擎與動力",icon:"temp",common:1,v:"即刻停車",
+  m:"溫度計圖案。冷卻水溫度太高，引擎過熱，再行可能整彎汽缸蓋，維修好貴。",
+  d:"靠邊停車熄匙，等引擎完全凍咗（至少30分鐘）先檢查冷卻水。千祈唔好熱嗰陣開水箱蓋，會噴蒸氣燙傷。唔肯定就叫拖車。",
+  k:"溫度計 水溫 過熱 冷卻水 coolant 紅燈"},
+ {n:"煞車系統警告",en:"Brake System Warning",c:"red",cat:"煞車與安全",icon:"brake",common:1,v:"唔好揸",
+  m:"圓圈加感嘆號。可能係手掣未放、煞車油太少，或者煞車系統有故障。",
+  d:"先睇手掣／電子手掣係咪放咗。如果放咗都著燈，唔好揸，叫拖車。煞車係保命嘢，唔好博。",
+  k:"感嘆號 煞車 手掣 brake 紅燈"},
+ {n:"電池／充電系統警告",en:"Battery / Charging System",c:"red",cat:"電力與燈光",icon:"battery",common:1,v:"直接去車房",
+  m:"電池圖案。多數係發電機（alternator）壞咗，架車而家靠電池剩餘電量行，隨時死火。",
+  d:"關掉冷氣、音響、座椅加熱等用電嘢，直接揸去最近車房，中途唔好熄匙——熄咗可能著唔返。",
+  k:"電池 發電機 充電 battery 紅燈"},
+ {n:"安全氣袋故障",en:"Airbag / SRS Warning",c:"red",cat:"煞車與安全",icon:"airbag",common:1,v:"盡快檢查",
+  m:"人坐住前面有個圓波。安全氣袋系統有故障，撞車嗰陣氣袋可能唔彈出，或者安全帶預緊器唔做嘢。",
+  d:"唔使即刻停車，但要盡快去車房用電腦檢查。喺整好之前，揸車要更加小心，保持車距。",
+  k:"氣袋 安全氣袋 SRS airbag 紅燈"},
+ {n:"安全帶未扣",en:"Seat Belt Reminder",c:"red",cat:"煞車與安全",icon:"seatbelt",common:1,v:"扣好先行",
+  m:"人扣安全帶圖案。司機或者乘客未扣安全帶，通常會同時有提示聲。",
+  d:"扣好安全帶先開車。如果扣咗都著燈，檢查吓扣位有冇雜物，或者感應器故障，去車房檢查。",
+  k:"安全帶 seat belt 紅燈"},
+ {n:"車門未關好",en:"Door Open Warning",c:"red",cat:"車身與提示",icon:"door",common:1,v:"停低關好",
+  m:"車身圖案有門打開。有一度或多度車門、尾門未完全關好。",
+  d:"停低重新關好每一度門，留意小朋友同寵物。行駛中開門好危險，唔好邊行邊試。",
+  k:"車門 門未關 door 紅燈"},
+ {n:"動力轉向故障",en:"Power Steering Warning",c:"red",cat:"輪胎與操控",icon:"steering",v:"小心停車",
+  m:"軚盤加感嘆號。電動或液壓助力轉向有故障，軚盤會變得好重。",
+  d:"減速、靠邊停低，試吓熄匙再著車睇吓會唔會熄燈。如果軚盤仍然好重，唔好勉強揸，叫拖車。",
+  k:"軚盤 轉向 EPS steering 紅燈"},
+ {n:"電子手掣故障",en:"Electronic Parking Brake Fault",c:"red",cat:"煞車與安全",icon:"park",v:"唔好揸",
+  m:"圓圈入面有 P 字並閃爍，或者同感嘆號一齊著。電子手掣系統有故障，可能放唔到掣或者拉唔實。",
+  d:"停喺平路、入 P 波（手波入一波），用磚或木塞住車輪，叫拖車檢查。唔好喺斜路停低等。",
+  k:"P字 手掣 電子手掣 parking brake 紅燈"},
+ {n:"車匙／防盜系統警告",en:"Immobilizer / Key Warning",c:"red",cat:"車身與提示",icon:"key",v:"檢查車匙",
+  m:"車匙圖案。架車認唔到車匙晶片，或者防盜系統啟動咗，引擎可能著唔到。",
+  d:"試吓換車匙電池、用士啤匙，或者將車匙貼近啟動掣再著車。都唔得就要去車房或原廠配匙。",
+  k:"車匙 防盜 key immobilizer 紅燈"},
+
+ /* ---- amber ---- */
+ {n:"引擎警告（Check Engine）",en:"Check Engine / Malfunction",c:"amber",cat:"引擎與動力",icon:"engine",common:1,v:"盡快檢查",
+  m:"引擎圖案。引擎或排放系統有故障，原因好多：感應器、點火、油缸蓋未扭實都可以。",
+  d:"如果架車行得正常、冇怪聲冇震，慢慢揸去車房讀故障碼。如果盞燈閃爍、架車震動或冇力，即刻停車叫拖車，唔好再行。",
+  k:"引擎 check engine 黃燈 故障"},
+ {n:"輪胎氣壓不足",en:"Tyre Pressure (TPMS)",c:"amber",cat:"輪胎與操控",icon:"tire",common:1,v:"停低檢查",
+  m:"馬蹄形入面有感嘆號。有一條或多條輪胎唔夠氣，或者胎壓感應器故障。",
+  d:"停低檢查四條胎，補返啱氣壓（門邊貼紙有寫）。如果條胎明顯扁咗或有釘，換士啤胎或叫救援，唔好夾硬行，會整爛條胎同個轆。",
+  k:"輪胎 胎壓 唔夠氣 TPMS tyre 黃燈"},
+ {n:"ABS 防鎖死煞車故障",en:"ABS Warning",c:"amber",cat:"煞車與安全",icon:"abs",common:1,v:"盡快檢查",
+  m:"ABS 字樣。防鎖死煞車系統故障，普通煞車仲用到，但急煞嗰陣車輪可能會鎖死打滑。",
+  d:"揸慢啲、保持更大車距，濕滑路面尤其小心，盡快去車房檢查。如果連紅色煞車燈都著，唔好揸，叫拖車。",
+  k:"ABS 防鎖死 煞車 黃燈"},
+ {n:"車身穩定／循跡系統",en:"Stability / Traction Control",c:"amber",cat:"輪胎與操控",icon:"traction",common:1,v:"睇係閃定長著",
+  m:"架車下面有波浪線。閃爍代表系統正在幫你修正打滑；長著唔熄代表系統故障，或者你手動關咗佢。",
+  d:"閃嗰陣放鬆油門、唔好急扭軚，等架車穩定。長著就檢查吓係咪誤按咗關閉掣，唔係就去車房檢查。",
+  k:"打滑 穩定 循跡 ESP traction 黃燈"},
+ {n:"汽油太少",en:"Low Fuel Warning",c:"amber",cat:"引擎與動力",icon:"fuel",common:1,v:"盡快入油",
+  m:"油泵圖案。油缸得返大約 5–10 公升油，唔係故障，係提醒你入油。",
+  d:"盡快去油站。唔好等到見底先入，油泵長期吸唔到油會過熱損壞，油缸底嘅雜質亦會塞油路。",
+  k:"汽油 油泵 入油 fuel 黃燈"},
+ {n:"柴油預熱塞（柴油車）",en:"Glow Plug Indicator",c:"amber",cat:"引擎與動力",icon:"glow",v:"等熄先著車",
+  m:"彈弓形線圈。柴油車著車前預熱汽缸，凍天尤其需要。",
+  d:"扭匙後等盞燈熄咗先撻車。如果行駛中著燈或閃爍，代表預熱系統或引擎管理有故障，去車房檢查。",
+  k:"柴油 預熱 glow plug 黃燈"},
+ {n:"柴油微粒過濾器 DPF",en:"Diesel Particulate Filter",c:"amber",cat:"引擎與動力",icon:"dpf",v:"要行一段高速",
+  m:"方盒入面有點點。DPF 積咗太多碳微粒，需要「再生」燒走佢，多數因為成日短途慢行。",
+  d:"跟手冊指示，喺安全情況下用較高轉速行一段高速路（通常20–30分鐘）俾佢再生。如果盞燈變紅或架車冇力，去車房處理，唔好拖。",
+  k:"DPF 柴油 過濾器 碳 黃燈"},
+ {n:"AdBlue 尿素不足（柴油車）",en:"AdBlue / DEF Warning",c:"amber",cat:"引擎與動力",icon:"adblue",v:"盡快添加",
+  m:"水滴或 AdBlue 字樣。廢氣處理用嘅尿素溶液就快用完。",
+  d:"盡快添加啱規格嘅 AdBlue。用完之後架車可能會限速，甚至熄匙後著唔返車，唔好等到最後一刻。",
+  k:"AdBlue 尿素 柴油 黃燈"},
+ {n:"冷卻水水位過低",en:"Coolant Level Low",c:"amber",cat:"引擎與動力",icon:"coolant",v:"凍車先檢查",
+  m:"水箱圖案有波浪線。冷卻水唔夠，可能係自然消耗或者有滲漏。",
+  d:"等引擎完全凍咗先開蓋檢查水位，添加啱規格冷卻水。如果經常要加，代表有漏，去車房檢查水喉同水箱。",
+  k:"冷卻水 水位 coolant 黃燈"},
+ {n:"波箱故障",en:"Transmission Warning",c:"amber",cat:"引擎與動力",icon:"gear",v:"盡快檢查",
+  m:"齒輪加感嘆號。自動波箱過熱或者有故障，可能會鎖喺某個波段「跛行」。",
+  d:"減速靠邊，入 P 波等幾分鐘俾波箱降溫。如果再著燈或轉波唔順、震動，叫拖車，唔好夾硬行，整波箱好貴。",
+  k:"波箱 齒輪 transmission gearbox 黃燈"},
+ {n:"煞車皮磨損",en:"Brake Pad Wear",c:"amber",cat:"煞車與安全",icon:"pad",v:"盡快換皮",
+  m:"圓圈兩邊有虛線弧。煞車皮已經磨到好薄，接近極限。",
+  d:"盡快去車房換煞車皮。拖得耐會磨爛煞車碟，維修費貴好多，煞車距離亦會變長。",
+  k:"煞車皮 磨損 brake pad 黃燈"},
+ {n:"車燈燈泡故障",en:"Bulb Failure Warning",c:"amber",cat:"電力與燈光",icon:"bulb",v:"檢查燈泡",
+  m:"燈泡加感嘆號。有一盞車外燈唔著：頭燈、尾燈、煞車燈或方向燈都有可能。",
+  d:"停低逐盞檢查（煞車燈可以叫人幫手睇，或者倒車對住牆睇反光），換返啱型號燈泡。夜晚冇頭燈或尾燈唔好揸。",
+  k:"燈泡 車燈 bulb 黃燈"},
+ {n:"玻璃水不足",en:"Washer Fluid Low",c:"amber",cat:"車身與提示",icon:"washer",v:"添加玻璃水",
+  m:"擋風玻璃噴水圖案。玻璃清潔液就快用完。",
+  d:"打開頭冚加返玻璃水，唔好淨係加清水，冬天會結冰、夏天會生青苔塞噴嘴。",
+  k:"玻璃水 雨刮 washer 黃燈"},
+ {n:"保養維修到期",en:"Service Due",c:"amber",cat:"車身與提示",icon:"wrench",v:"安排保養",
+  m:"士巴拿圖案。夠期或夠里數做定期保養，例如換機油、油格。",
+  d:"安排去車房保養。唔好長期拖，機油變質會傷引擎，保養記錄亦會影響保用同二手價。",
+  k:"保養 維修 士巴拿 service 黃燈"},
+ {n:"車道偏離警告",en:"Lane Departure Warning",c:"amber",cat:"煞車與安全",icon:"lane",v:"留意行車線",
+  m:"兩條行車線圖案。架車偏離緊行車線而你冇打方向燈，或者系統感應唔到線。",
+  d:"修正方向、集中精神，攰就停低休息。如果成日誤報，清潔擋風玻璃上面嘅鏡頭，仍然唔得去車房校準。",
+  k:"車道 偏離 lane 黃燈"},
+ {n:"盲點監測故障／提示",en:"Blind Spot Monitor",c:"amber",cat:"煞車與安全",icon:"blind",v:"扭頭望清楚",
+  m:"車身旁邊有弧線。盲點位置有車，或者盲點監測系統故障（視乎車款顏色同位置）。",
+  d:"轉線前照樣打燈、望鏡、扭頭望盲點，唔好完全依賴系統。如果長著故障燈，去車房檢查感應器。",
+  k:"盲點 blind spot 黃燈"},
+ {n:"跟車距離／主動煞車警告",en:"Distance / Collision Warning",c:"amber",cat:"煞車與安全",icon:"dist",v:"拉開車距",
+  m:"兩架車加感嘆號。跟前車太貼，或者主動煞車系統偵測到碰撞風險／鏡頭被遮住。",
+  d:"即刻拉開車距、減速。如果係系統故障，清潔車頭感應器同擋風玻璃鏡頭，仍然著燈就去車房。",
+  k:"跟車 距離 碰撞 主動煞車 黃燈"},
+ {n:"頭冚未關好",en:"Bonnet Open Warning",c:"amber",cat:"車身與提示",icon:"bonnet",v:"停低關好",
+  m:"車頭冚打開圖案。頭冚未完全扣實，高速行駛有機會俾風吹開遮住視線，好危險。",
+  d:"停低重新用力關好頭冚，確認扣實先再行。",
+  k:"頭冚 bonnet hood 黃燈"},
+ {n:"電車電池電量低",en:"EV Battery Low",c:"amber",cat:"電車專屬",icon:"ev",v:"盡快充電",
+  m:"電池加閃電圖案。電動車大電池電量低，續航就快用完。",
+  d:"關掉冷氣暖氣等耗電功能，減速行駛，去最近充電站。唔好等到完全冇電，拖車同傷電池都唔抵。",
+  k:"電車 電池 充電 EV 黃燈"},
+ {n:"電車動力系統故障",en:"EV Powertrain Warning",c:"amber",cat:"電車專屬",icon:"regen",v:"盡快檢查",
+  m:"圓形箭咀或摩打圖案。電車摩打、電池管理或動能回收系統有故障，可能會限速「跛行」。",
+  d:"如果架車明顯冇力或有警告訊息，靠邊停低跟屏幕指示做，必要時叫拖車（電車要用平板車拖）。",
+  k:"電車 摩打 動能回收 EV 黃燈"},
+
+ /* ---- green / blue info ---- */
+ {n:"方向燈",en:"Turn Signal",c:"green",cat:"電力與燈光",icon:"turn",common:1,v:"正常提示",
+  m:"綠色箭咀閃爍。你打咗方向燈，或者死火燈開咗（左右一齊閃）。",
+  d:"轉彎或轉線後記得回正。如果閃得特別快，通常係有一盞方向燈泡燒咗，要換。",
+  k:"方向燈 轉彎 綠燈"},
+ {n:"死火燈（危險警告燈）",en:"Hazard Lights",c:"red",cat:"電力與燈光",icon:"hazard",common:1,v:"正常提示",
+  m:"紅色三角形。死火燈開咗，四盞方向燈一齊閃，提醒其他車你有狀況。",
+  d:"故障停車、塞車尾突然停低嗰陣用。停好車記得熄返，唔好長時間開住耗電池。",
+  k:"死火燈 三角形 hazard 紅燈"},
+ {n:"近光燈（低燈）",en:"Dipped Beam Headlights",c:"green",cat:"電力與燈光",icon:"low",common:1,v:"正常提示",
+  m:"綠色燈光圖案，光線向下斜。近光燈開咗，夜晚同雨天正常使用。",
+  d:"唔使做任何嘢。落車記得熄燈，唔好耗晒電池（有自動燈就唔使理）。",
+  k:"低燈 近光 頭燈 綠燈"},
+ {n:"遠光燈（高燈）",en:"Main Beam Headlights",c:"blue",cat:"電力與燈光",icon:"high",common:1,v:"留意對頭車",
+  m:"藍色燈光圖案，光線直射。遠光燈開咗，照得遠但會眩到對頭車同前車。",
+  d:"有對頭車或跟住前車嗰陣，要轉返近光燈，唔好射住人哋。",
+  k:"高燈 遠光 藍燈"},
+ {n:"前霧燈",en:"Front Fog Lights",c:"green",cat:"電力與燈光",icon:"fogF",v:"正常提示",
+  m:"綠色燈光圖案有波浪線。前霧燈開咗，喺大霧、大雨能見度低嗰陣用。",
+  d:"天氣好返記得熄，霧燈喺晴天會眩到其他司機，唔少地方仲會抄牌。",
+  k:"霧燈 前霧燈 綠燈"},
+ {n:"後霧燈",en:"Rear Fog Light",c:"amber",cat:"電力與燈光",icon:"fogR",v:"正常提示",
+  m:"橙色燈光圖案有波浪線。後霧燈開咗，好光，俾後車喺大霧入面見到你。",
+  d:"能見度好返就熄，唔係會刺眼到後車司機，仲可能同煞車燈混淆。",
+  k:"霧燈 後霧燈 黃燈"},
+ {n:"定速巡航",en:"Cruise Control",c:"green",cat:"輪胎與操控",icon:"cruise",v:"正常提示",
+  m:"速度錶圖案。定速巡航開咗，架車會自己保持你設定嘅速度。",
+  d:"踩煞車或按取消掣就可以解除。雨天路滑唔好用定速，反應會慢啲。",
+  k:"定速 巡航 cruise 綠燈"},
+ {n:"電子手掣已拉起",en:"Parking Brake On",c:"red",cat:"煞車與安全",icon:"park",common:1,v:"放掣先行",
+  m:"紅色 P 字長著。手掣／電子手掣拉起咗，架車停定咗。",
+  d:"開車前放返手掣。如果放咗都唔熄，或者閃爍，就係故障，睇返「電子手掣故障」嗰項。",
+  k:"P字 手掣 parking 紅燈"},
+ {n:"自動駐車 Auto Hold",en:"Auto Hold",c:"green",cat:"煞車與安全",icon:"hold",v:"正常提示",
+  m:"H 字或 AUTO HOLD 字樣。停車嗰陣系統自動幫你拉住煞車，唔使一直踩住煞車踏板。",
+  d:"俾油就會自動放開。落斜或泊車嗰陣留意架車反應，唔習慣可以按掣關掉。",
+  k:"auto hold 駐車 綠燈"},
+ {n:"四驅模式 4WD",en:"Four-Wheel Drive",c:"green",cat:"輪胎與操控",icon:"awd",v:"正常提示",
+  m:"4WD 字樣。四輪驅動模式開咗，適合濕滑、泥路或雪地。",
+  d:"喺乾爽柏油路長時間用四驅（視乎系統類型）會增加油耗同磨損，唔需要就轉返兩驅。",
+  k:"四驅 4WD 綠燈"},
+ {n:"雪地／濕滑模式",en:"Snow / Slippery Mode",c:"green",cat:"輪胎與操控",icon:"snow",v:"正常提示",
+  m:"雪花圖案。雪地或濕滑路面模式開咗，油門反應會變溫和，減少打滑。",
+  d:"路面正常返就轉返普通模式，唔係架車會覺得冇力。",
+  k:"雪地 雪花 snow 綠燈"},
+ {n:"電車 READY 可行駛",en:"EV Ready",c:"green",cat:"電車專屬",icon:"ready",v:"正常提示",
+  m:"READY 字樣。電車已經啟動、可以入波行駛，雖然完全冇引擎聲。",
+  d:"確認入啱波先俾油。落車記得熄車，唔好以為靜就係熄咗。",
+  k:"READY 電車 啟動 綠燈"},
+ {n:"電車充電中",en:"EV Charging",c:"green",cat:"電車專屬",icon:"plug",v:"正常提示",
+  m:"插頭圖案。架車插住充電槍充電中。",
+  d:"充電期間唔好強行開車（多數車都會鎖住唔俾入波）。充完拔槍記得關好充電蓋。",
+  k:"充電 插頭 EV 綠燈"},
+
+ /* ---- 補齊至64盞 ---- */
+ {n:"尾箱未關好",en:"Boot / Trunk Open",c:"red",cat:"車身與提示",icon:"boot",v:"停低關好",
+  m:"車尾箱打開圖案。尾箱蓋未完全扣實，行車時可能彈開，入面啲嘢亦可能跌出嚟。",
+  d:"停低重新關好尾箱，檢查有冇物件頂住個蓋。確認扣實先再開車。",
+  k:"尾箱 車尾箱 行李箱 boot trunk 紅燈"},
+ {n:"資訊提示",en:"Information Message",c:"blue",cat:"車身與提示",icon:"info",v:"睇訊息內容",
+  m:"i 字圖案。架車有訊息俾你睇，例如保養提示、車門狀態或者系統設定提醒，本身未必係故障。",
+  d:"停車嗰陣睇清楚錶板或中控屏幕嘅文字訊息，再按內容處理。唔好揸緊車嗰陣低頭慢慢睇。",
+  k:"資訊 i字 訊息 information 藍燈"},
+ {n:"霜凍／路面結冰警告",en:"Frost / Ice Warning",c:"amber",cat:"車身與提示",icon:"snow",v:"小心路滑",
+  m:"雪花圖案並顯示低溫。車外溫度接近冰點，路面、橋面同陰暗位置可能結冰打滑。",
+  d:"減速、拉開車距，避免急煞同急扭軚。橋面同山路尤其要小心，必要時停低等路面情況改善。",
+  k:"霜凍 結冰 雪花 低溫 frost ice 黃燈"},
+ {n:"點火開關警告",en:"Ignition Switch Warning",c:"amber",cat:"引擎與動力",icon:"power",v:"檢查啟動系統",
+  m:"電源符號或車匙加感嘆號。點火開關、啟動掣或電子轉向鎖有問題，架車可能著唔到或熄唔到。",
+  d:"停喺安全位置，試吓重新啟動一次。如果仍然著燈、著唔到車或者熄唔到車，唔好夾硬扭，叫拖車或原廠支援。",
+  k:"點火 啟動 電源 ignition 黃燈"},
+ {n:"智能車匙不在車廂",en:"Smart Key Not Detected",c:"amber",cat:"車身與提示",icon:"key",v:"搵返車匙",
+  m:"車匙圖案閃爍或有警告。架車感應唔到智能車匙，可能車匙留咗喺車外、電池太弱，或者俾手機／金屬物件遮住訊號。",
+  d:"確認車匙喺身邊，將佢放近啟動掣再試。如果行駛中著燈，唔好熄匙，先去安全地方停低搵車匙；冇匙熄咗可能著唔返。",
+  k:"智能車匙 車匙不在 key not detected 黃燈"},
+ {n:"遙控器電池不足",en:"Remote Key Battery Low",c:"amber",cat:"車身與提示",icon:"remote",v:"盡快換電池",
+  m:"遙控車匙圖案。車匙入面粒電池就快冇電，遙控距離會變短，無匙啟動亦可能失靈。",
+  d:"盡快換啱型號嘅車匙電池。未換之前，可以將車匙貼近啟動掣，用後備感應方式著車。",
+  k:"遙控器 車匙電池 remote battery 黃燈"},
+ {n:"請踩離合器踏板",en:"Press Clutch Pedal",c:"green",cat:"引擎與動力",icon:"pedalC",v:"踩住先著車",
+  m:"離合器踏板提示。手波車或部分自動波車著車前，要先踩實離合器，係安全設計，唔係故障。",
+  d:"踩實離合器踏板再按啟動掣。如果踩實都著唔到車，可能係踏板感應器故障，去車房檢查。",
+  k:"離合器 踏板 clutch 綠燈"},
+ {n:"請踩煞車踏板",en:"Press Brake Pedal",c:"green",cat:"煞車與安全",icon:"pedalB",v:"踩住先著車",
+  m:"煞車踏板提示。著車、入波或放電子手掣之前，要先踩住煞車踏板，唔係故障。",
+  d:"踩實煞車踏板再啟動或入波。如果踩住都冇反應，檢查煞車燈有冇著，仍然唔得就叫車房檢查感應器。",
+  k:"煞車踏板 踩煞車 brake pedal 綠燈"},
+ {n:"軚盤鎖／轉向鎖警告",en:"Steering Lock Warning",c:"amber",cat:"輪胎與操控",icon:"steerlock",v:"唔好夾硬扭",
+  m:"軚盤加鎖頭圖案。電子轉向鎖未完全解開，或者鎖定系統有故障，軚盤可能扭唔郁。",
+  d:"停低熄車，輕輕左右搖軚盤同時重新啟動，唔好用死力夾硬扭。如果仍然鎖住，叫拖車檢查。",
+  k:"軚盤鎖 轉向鎖 steering lock 黃燈"},
+ {n:"示寬燈／側燈已開",en:"Side Lights / Position Lights",c:"green",cat:"電力與燈光",icon:"sidelight",v:"正常提示",
+  m:"左右兩邊燈光圖案。示寬燈（側燈）開咗，主要俾其他人喺昏暗環境見到架車闊度。",
+  d:"天黑、落雨或能見度低嗰陣，唔好淨係開示寬燈，要開近光燈先夠照路同俾人見到。",
+  k:"示寬燈 側燈 side lights 綠燈"},
+ {n:"煞車燈故障",en:"Brake Light Failure",c:"amber",cat:"電力與燈光",icon:"bulb",v:"盡快換燈泡",
+  m:"燈泡或車尾燈警告。有一盞或多盞煞車燈唔著，後車未必知你正在減速，好危險。",
+  d:"停低請人幫手踩煞車檢查，或者對住牆睇反光。盡快換燈泡；如果全部煞車燈都唔著，可能係保險絲或煞車踏板感應器故障，要即刻檢查。",
+  k:"煞車燈 尾燈 燈泡 brake light 黃燈"},
+ {n:"空氣懸掛故障",en:"Air Suspension Warning",c:"amber",cat:"輪胎與操控",icon:"airsusp",v:"減速檢查",
+  m:"架車加上下箭咀。空氣懸掛漏氣、泵故障或者車身高度唔正常，架車可能一邊高一邊低。",
+  d:"減速慢行，避開爛路，盡快去車房。如果架車明顯趴低、輪胎磨到車身或者操控唔穩，停低叫拖車。",
+  k:"空氣懸掛 避震 懸掛 air suspension 黃燈"},
+ {n:"催化轉換器警告",en:"Catalytic Converter Warning",c:"amber",cat:"引擎與動力",icon:"catalyst",v:"減速檢查",
+  m:"排氣管／催化器圖案。催化轉換器過熱或效能下降，可能同引擎失火、燃油混合唔正常有關。",
+  d:"減速、避免大腳油，盡快去車房。如果盞燈閃爍、架車震動冇力，或者聞到燒焦味，停喺遠離易燃物嘅安全位置，熄匙叫拖車。",
+  k:"催化轉換器 催化器 排氣 catalytic 黃燈"},
+ {n:"泊車輔助／感應器故障",en:"Parking Assist Warning",c:"amber",cat:"煞車與安全",icon:"parkassist",v:"自己望清楚",
+  m:"架車加感應弧線。泊車雷達、鏡頭或自動泊車系統故障，可能唔會再提示障礙物距離。",
+  d:"泊車嗰陣自己望鏡、扭頭確認，唔好依賴提示聲。先清潔感應器表面污糟同雪水，仍然著燈就去車房檢查。",
+  k:"泊車輔助 雷達 感應器 parking assist 黃燈"},
+ {n:"燃油濾清器有水",en:"Water in Fuel Filter",c:"amber",cat:"引擎與動力",icon:"fuelfilter",common:0,v:"盡快排水",
+  m:"燃油濾清器加水滴，常見於柴油車。油格入面積咗水，再行可能傷到噴油嘴同高壓油泵。",
+  d:"盡快去車房排水同檢查油格，唔好拖。如果架車冇力、死火或者著唔到車，叫拖車，唔好反覆撻車。",
+  k:"燃油濾清器 油格有水 柴油 fuel filter 黃燈"},
+ {n:"乘客安全氣袋已關閉",en:"Passenger Airbag Off",c:"amber",cat:"煞車與安全",icon:"airbagoff",v:"確認座位安排",
+  m:"氣袋 OFF 圖案。乘客位安全氣袋俾人手動關咗，或者系統感應到乘客位坐嘅係兒童安全座椅。",
+  d:"如果前座有成人乘客，要按車主手冊重新開啟氣袋；如果放兒童安全座椅，就要確認設定正確。唔肯定點設定，去車房問清楚。",
+  k:"氣袋關閉 airbag off 乘客氣袋 黃燈"},
+ {n:"空氣濾清器堵塞",en:"Air Filter Blocked",c:"amber",cat:"引擎與動力",icon:"airfilter",v:"盡快更換",
+  m:"風格圖案。引擎空氣濾清器太污糟或堵塞，入氣唔暢順，架車可能冇力、油耗增加。",
+  d:"盡快去車房檢查同更換空氣濾清器。唔好自己拆走風格嚟行，灰塵入引擎會造成磨損。",
+  k:"空氣濾清器 風格 air filter 黃燈"},
+ {n:"環保行車模式 ECO",en:"ECO Mode",c:"green",cat:"引擎與動力",icon:"eco",v:"正常提示",
+  m:"ECO 字樣或樹葉圖案。環保模式開咗，油門反應同冷氣輸出會變溫和，幫你慳油。",
+  d:"唔使處理。需要爬頭或上斜覺得冇力，可以轉返普通或運動模式。",
+  k:"ECO 環保 慳油 綠燈"},
+ {n:"落山控制系統",en:"Hill Descent Control",c:"green",cat:"輪胎與操控",icon:"hill",v:"正常提示",
+  m:"架車落斜圖案。落山控制開咗，系統會自動煞車，幫你用慢速穩定落斜，常見於 SUV 同越野車。",
+  d:"落斜嗰陣握實軚盤、專心控制方向，唔好長期踩住煞車。返到平路記得關閉，唔係架車會覺得俾人拖住。",
+  k:"落山控制 落斜 hill descent 綠燈"},
+ {n:"車速限制器已開",en:"Speed Limiter",c:"green",cat:"輪胎與操控",icon:"limiter",v:"正常提示",
+  m:"速度錶加 LIM 字樣。車速限制器開咗，架車唔會超過你設定嘅最高速度，踩油都唔會再加速。",
+  d:"想取消就按軚盤或控制桿上面嘅取消掣。緊急情況要加速避險嗰陣，唔少車大腳踩油可以暫時超越限制，詳情睇車主手冊。",
+  k:"車速限制 限速 LIM speed limiter 綠燈"},
+ {n:"擋風玻璃／後窗除霧",en:"Windscreen / Rear Window Demister",c:"amber",cat:"電力與燈光",icon:"defrost",v:"正常提示",
+  m:"玻璃加波浪線同箭咀。除霧／除霜功能開咗，用熱風或加熱線清除玻璃上面嘅霧氣同霜。",
+  d:"玻璃清返之後可以關閉，慳電之餘唔好令車廂太乾。後窗加熱線耗電較多，長時間開住會加重電池負擔。",
+  k:"除霧 除霜 後窗 擋風玻璃 demister defrost 黃燈"}
+];
+
+var CATS=["全部","常見","引擎與動力","煞車與安全","輪胎與操控","電力與燈光","車身與提示","電車專屬"];
+var state={color:"all",cat:"全部",q:""};
+
+var grid=document.getElementById("grid"),countEl=document.getElementById("count"),
+    emptyEl=document.getElementById("empty"),qEl=document.getElementById("q"),
+    searchBox=document.getElementById("searchBox");
+
+/* category chips */
+var chipsBox=document.getElementById("catChips");
+CATS.forEach(function(cat){
+  var b=document.createElement("button");
+  b.type="button";b.className="chip";b.textContent=cat;
+  b.setAttribute("aria-pressed",cat==="全部"?"true":"false");
+  b.addEventListener("click",function(){
+    state.cat=cat;
+    chipsBox.querySelectorAll(".chip").forEach(function(x){x.setAttribute("aria-pressed",x===b?"true":"false");});
+    render();
+  });
+  chipsBox.appendChild(b);
+});
+
+/* color legend toggles */
+document.querySelectorAll(".legend button").forEach(function(b){
+  b.addEventListener("click",function(){
+    var c=b.getAttribute("data-color");
+    state.color=(state.color===c)?"all":c;
+    document.querySelectorAll(".legend button").forEach(function(x){
+      x.setAttribute("aria-pressed",x.getAttribute("data-color")===state.color?"true":"false");
+    });
+    render();
+  });
+});
+
+qEl.addEventListener("input",function(){
+  state.q=qEl.value.trim().toLowerCase();
+  searchBox.classList.toggle("has-text",!!state.q);
+  render();
+});
+document.getElementById("clearBtn").addEventListener("click",function(){
+  qEl.value="";state.q="";searchBox.classList.remove("has-text");render();qEl.focus();
+});
+document.getElementById("resetBtn").addEventListener("click",function(){
+  state={color:"all",cat:"全部",q:""};qEl.value="";searchBox.classList.remove("has-text");
+  document.querySelectorAll(".legend button").forEach(function(x){x.setAttribute("aria-pressed","false");});
+  chipsBox.querySelectorAll(".chip").forEach(function(x,i){x.setAttribute("aria-pressed",i===0?"true":"false");});
+  render();
+});
+
+function matches(L){
+  if(state.color==="red"&&L.c!=="red")return false;
+  if(state.color==="amber"&&L.c!=="amber")return false;
+  if(state.color==="info"&&!(L.c==="green"||L.c==="blue"))return false;
+  if(state.cat==="常見"&&!L.common)return false;
+  if(state.cat!=="全部"&&state.cat!=="常見"&&L.cat!==state.cat)return false;
+  if(state.q){
+    var hay=(L.n+" "+L.en+" "+L.k+" "+L.m+" "+L.cat).toLowerCase();
+    var parts=state.q.split(/\s+/);
+    for(var i=0;i<parts.length;i++){if(hay.indexOf(parts[i])===-1)return false;}
+  }
+  return true;
+}
+
+var order={red:0,amber:1,green:2,blue:2};
+function render(){
+  var list=LIGHTS.filter(matches).slice().sort(function(a,b){
+    return (order[a.c]-order[b.c])||((b.common||0)-(a.common||0));
+  });
+  grid.innerHTML="";
+  list.forEach(function(L){
+    var card=document.createElement("article");card.className="card";
+    var head=document.createElement("button");
+    head.type="button";head.className="card-head";head.setAttribute("aria-expanded","false");
+    head.innerHTML=
+      '<span class="tile c-'+L.c+'"><svg viewBox="0 0 48 48" aria-hidden="true">'+ICONS[L.icon]+'</svg></span>'+
+      '<span class="card-text"><h2>'+L.n+'</h2><div class="en">'+L.en+'</div>'+
+      '<span class="badges"><span class="badge '+L.c+'">'+L.v+'</span>'+
+      '<span class="badge cat">'+L.cat+'</span></span></span>'+
+      '<svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>';
+    var detail=document.createElement("div");detail.className="detail";
+    detail.innerHTML="<h3>代表咩</h3><p>"+L.m+"</p><h3>應該點做</h3><p class='do'>"+L.d+"</p>";
+    head.addEventListener("click",function(){
+      var open=card.classList.toggle("open");
+      head.setAttribute("aria-expanded",open?"true":"false");
+    });
+    card.appendChild(head);card.appendChild(detail);
+    grid.appendChild(card);
+  });
+  countEl.textContent=list.length?("搵到 "+list.length+" 盞燈，㩒開任何一盞睇解釋同做法"):"";
+  emptyEl.style.display=list.length?"none":"block";
+  grid.style.display=list.length?"grid":"none";
+}
+render();
+</script>
+</body>
+</html>
